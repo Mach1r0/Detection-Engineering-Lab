@@ -1,0 +1,4 @@
+
+# Generated ingestion smoke-test files
+/artifacts/
+/simulation/lab*.log

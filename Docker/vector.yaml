@@ -1,0 +1,32 @@
+data_dir: /var/lib/vector
+
+sources:
+  lab_logs:
+    type: file
+    include:
+      - /var/log/lab/**/*.log
+    read_from: beginning
+    # Permite ingerir também arquivos de teste com apenas uma linha.
+    fingerprint:
+      strategy: checksum
+      lines: 1
+
+transforms:
+  prepare_raw:
+    type: remap
+    inputs: [lab_logs]
+    source: |
+      .lab = "detection-engineering-lab"
+
+sinks:
+  opensearch:
+    # O sink Elasticsearch do Vector suporta a API do OpenSearch.
+    type: elasticsearch
+    inputs: [prepare_raw]
+    endpoints: ["http://opensearch:9200"]
+    api_version: v7
+    mode: bulk
+    bulk:
+      index: "raw-%Y.%m.%d"
+    batch:
+      timeout_secs: 1

@@ -1,0 +1,47 @@
+name: detection-engineering-lab
+
+services:
+  opensearch:
+    image: opensearchproject/opensearch:2.19.4
+    environment:
+      cluster.name: detection-engineering-lab
+      node.name: opensearch
+      discovery.type: single-node
+      bootstrap.memory_lock: "true"
+      OPENSEARCH_JAVA_OPTS: "-Xms512m -Xmx512m"
+      DISABLE_INSTALL_DEMO_CONFIG: "true"
+      DISABLE_SECURITY_PLUGIN: "true"
+    ulimits:
+      memlock:
+        soft: -1
+        hard: -1
+      nofile:
+        soft: 65536
+        hard: 65536
+    ports:
+      - "127.0.0.1:9200:9200"
+    volumes:
+      - opensearch-data:/usr/share/opensearch/data
+    healthcheck:
+      test: ["CMD-SHELL", "curl --fail --silent 'http://localhost:9200/_cluster/health?wait_for_status=yellow&timeout=5s' > /dev/null"]
+      interval: 10s
+      timeout: 10s
+      retries: 12
+      start_period: 40s
+    restart: unless-stopped
+
+  vector:
+    image: timberio/vector:0.49.0-debian
+    command: ["--config", "/etc/vector/vector.yaml"]
+    depends_on:
+      opensearch:
+        condition: service_healthy
+    volumes:
+      - ./vector.yaml:/etc/vector/vector.yaml:ro
+      - ../simulation:/var/log/lab:ro
+      - vector-data:/var/lib/vector
+    restart: unless-stopped
+
+volumes:
+  opensearch-data:
+  vector-data:
